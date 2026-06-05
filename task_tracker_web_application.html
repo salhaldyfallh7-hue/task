@@ -1,0 +1,1170 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>مساعد الإنتاجية الذكي | Gemini Task Tracker</title>
+    <!-- Tailwind CSS for modern responsive utility styling -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts Cairo for premium Arabic typography -->
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;600;700;800&display=swap" rel="stylesheet">
+    <!-- Font Awesome for sleek functional icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <style>
+        /* Custom styles and animations for absolute polish */
+        body {
+            font-family: 'Cairo', sans-serif;
+            background: linear-gradient(135deg, #0f172a 0%, #1e1b4b 100%);
+            min-height: 100vh;
+        }
+        .glass-panel {
+            background: rgba(30, 41, 59, 0.7);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+        }
+        .custom-scrollbar::-webkit-scrollbar {
+            width: 6px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-track {
+            background: rgba(30, 41, 59, 0.5);
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb {
+            background: #4f46e5;
+            border-radius: 4px;
+        }
+        @keyframes pulse-green {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.6; transform: scale(0.95); }
+        }
+        .pulse-saved {
+            animation: pulse-green 2s infinite;
+        }
+
+        .ai-glow {
+            box-shadow: 0 0 15px rgba(99, 102, 241, 0.15);
+            border: 1px solid rgba(99, 102, 241, 0.3) !important;
+        }
+        .ai-glow:hover {
+            box-shadow: 0 0 25px rgba(99, 102, 241, 0.25);
+        }
+        .shimmer {
+            background: linear-gradient(90deg, rgba(30, 41, 59, 0.7) 0%, rgba(99, 102, 241, 0.15) 50%, rgba(30, 41, 59, 0.7) 100%);
+            background-size: 200% 100%;
+            animation: shimmer-load 1.5s infinite;
+        }
+        @keyframes shimmer-load {
+            0% { background-position: 200% 0; }
+            100% { background-position: -200% 0; }
+        }
+    </style>
+</head>
+<body class="text-slate-100 antialiased overflow-x-hidden">
+
+    <!-- App Container -->
+    <div id="app" class="min-h-screen flex flex-col justify-between">
+
+        <!-- Custom Toast Notifications -->
+        <div id="toast-container" class="fixed top-4 left-4 z-50 space-y-2 pointer-events-none max-w-sm w-full"></div>
+
+        <!-- Custom Confirm Modal -->
+        <div id="confirm-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm">
+            <div class="glass-panel w-full max-w-md rounded-2xl p-6 shadow-2xl border border-slate-700">
+                <div class="text-center">
+                    <div class="inline-flex items-center justify-center w-12 h-12 rounded-full bg-rose-500/20 text-rose-400 mb-4">
+                        <i class="fa-solid fa-triangle-exclamation text-xl"></i>
+                    </div>
+                    <h3 class="text-base font-bold text-white mb-2" id="confirm-title">هل أنت متأكد؟</h3>
+                    <p class="text-xs text-slate-400 mb-6" id="confirm-message">لا يمكن التراجع عن هذا الإجراء.</p>
+                </div>
+                <div class="flex gap-3 justify-center">
+                    <button id="confirm-yes-btn" class="flex-1 py-2 bg-rose-600 hover:bg-rose-500 transition text-white text-xs font-semibold rounded-lg shadow-md shadow-rose-600/20">نعم، تأكيد</button>
+                    <button id="confirm-no-btn" onclick="closeConfirmModal()" class="flex-1 py-2 bg-slate-800 hover:bg-slate-700 transition text-slate-300 text-xs font-semibold rounded-lg">إلغاء</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Credentials Info Modal -->
+        <div id="credentials-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm">
+            <div class="glass-panel w-full max-w-sm rounded-2xl p-6 shadow-2xl border border-indigo-500/20">
+                <div class="text-center">
+                    <div class="inline-flex items-center justify-center w-12 h-12 rounded-full bg-indigo-500/20 text-indigo-400 mb-4">
+                        <i class="fa-solid fa-key text-xl"></i>
+                    </div>
+                    <h3 class="text-base font-bold text-white mb-2">بيانات الدخول المعتمدة</h3>
+                    <p class="text-xs text-slate-400 mb-6">لقد تم تأمين هذه البيانات لمنع تغييرها لضمان استقرار حسابك.</p>
+                    
+                    <div class="bg-slate-900/80 border border-slate-800 rounded-xl p-4 text-right space-y-3 mb-6">
+                        <div class="flex justify-between items-center text-xs">
+                            <span class="text-slate-500">اسم المستخدم:</span>
+                            <span class="font-mono text-indigo-300 font-bold">admin</span>
+                        </div>
+                        <div class="flex justify-between items-center text-xs">
+                            <span class="text-slate-500">كلمة المرور:</span>
+                            <span class="font-mono text-indigo-300 font-bold">123</span>
+                        </div>
+                    </div>
+                </div>
+                <button onclick="closeCredentialsModal()" class="w-full py-2 bg-indigo-600 hover:bg-indigo-500 transition text-white text-xs font-bold rounded-lg">فهمت ذلك</button>
+            </div>
+        </div>
+
+        <!-- ==================== SCREEN 1: LOGIN ==================== -->
+        <div id="login-screen" class="flex-grow flex items-center justify-center px-4 py-12">
+            <div class="glass-panel w-full max-w-md rounded-2xl p-8 shadow-2xl relative overflow-hidden">
+                <div class="absolute -top-10 -left-10 w-32 h-32 bg-indigo-500 rounded-full filter blur-[50px] opacity-20"></div>
+                <div class="absolute -bottom-10 -right-10 w-32 h-32 bg-purple-500 rounded-full filter blur-[50px] opacity-20"></div>
+
+                <div class="text-center mb-8 relative z-10">
+                    <div class="inline-flex items-center justify-center w-14 h-14 bg-indigo-500/10 rounded-2xl border border-indigo-500/30 text-indigo-400 mb-3">
+                        <i class="fa-solid fa-circle-check text-2xl"></i>
+                    </div>
+                    <h1 class="text-xl font-bold tracking-tight text-white">مساعد الإنتاجية الذكي</h1>
+                    <p class="text-xs text-slate-400 mt-2">نظام الحفظ التلقائي وتتبع المهام الحرجة المدعوم بالذكاء الاصطناعي</p>
+                </div>
+
+                <form onsubmit="handleLogin(event)" class="space-y-4 relative z-10">
+                    <div>
+                        <label class="block text-xs text-slate-400 font-semibold mb-2">اسم المستخدم</label>
+                        <div class="relative">
+                            <span class="absolute inset-y-0 right-0 flex items-center pr-3 text-slate-500 text-xs">
+                                <i class="fa-solid fa-user"></i>
+                            </span>
+                            <input type="text" id="username-input" required class="w-full pr-10 pl-3 py-2.5 bg-slate-900 border border-slate-800 rounded-xl text-xs text-slate-100 focus:outline-none focus:ring-1 focus:ring-indigo-500 focus:border-indigo-500" placeholder="أدخل اسم المستخدم">
+                        </div>
+                    </div>
+
+                    <div>
+                        <div class="flex justify-between items-center mb-2">
+                            <label class="text-xs text-slate-400 font-semibold">كلمة المرور</label>
+                            <button type="button" onclick="openCredentialsModal()" class="text-[10px] text-indigo-400 hover:text-indigo-300">عرض بيانات الدخول</button>
+                        </div>
+                        <div class="relative">
+                            <span class="absolute inset-y-0 right-0 flex items-center pr-3 text-slate-500 text-xs">
+                                <i class="fa-solid fa-lock"></i>
+                            </span>
+                            <input type="password" id="password-input" required class="w-full pr-10 pl-3 py-2.5 bg-slate-900 border border-slate-800 rounded-xl text-xs text-slate-100 focus:outline-none focus:ring-1 focus:ring-indigo-500 focus:border-indigo-500" placeholder="••••••••">
+                        </div>
+                    </div>
+
+                    <div id="login-error" class="hidden text-rose-400 text-[11px] bg-rose-950/20 border border-rose-500/20 p-2.5 rounded-lg">
+                        ⚠️ اسم المستخدم أو كلمة المرور غير صحيحة.
+                    </div>
+
+                    <button type="submit" class="w-full py-2.5 bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold rounded-xl transition duration-150 flex items-center justify-center gap-2 shadow-lg shadow-indigo-600/30">
+                        <span>تسجيل الدخول</span>
+                        <i class="fa-solid fa-arrow-left"></i>
+                    </button>
+                </form>
+            </div>
+        </div>
+
+        <!-- ==================== SCREEN 2: MAIN DASHBOARD ==================== -->
+        <div id="main-dashboard" class="hidden flex-grow flex flex-col">
+            
+            <!-- Dashboard Header -->
+            <header class="glass-panel border-b border-slate-800 py-4 px-6 sticky top-0 z-40">
+                <div class="max-w-7xl mx-auto flex flex-col sm:flex-row justify-between items-center gap-4">
+                    <div class="flex items-center gap-3">
+                        <div class="w-10 h-10 bg-indigo-500/10 rounded-xl border border-indigo-500/20 flex items-center justify-center text-indigo-400 font-bold">
+                            <i class="fa-solid fa-compass"></i>
+                        </div>
+                        <div>
+                            <h2 class="text-sm font-bold text-white">مساحة التتبع والإنتاجية</h2>
+                            <p class="text-[10px] text-emerald-400 flex items-center gap-1 mt-0.5">
+                                <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 pulse-saved"></span>
+                                <span id="save-status-text">تم حفظ كافة التعديلات تلقائياً في المتصفح</span>
+                            </p>
+                        </div>
+                    </div>
+                    
+                    <div class="flex items-center gap-3">
+                        <div class="flex items-center gap-2 bg-slate-900/80 border border-slate-800 px-3 py-1.5 rounded-xl text-xs">
+                            <i class="fa-solid fa-calendar text-slate-500"></i>
+                            <input type="date" id="history-date-picker" onchange="loadHistoryDate()" class="bg-transparent border-none text-slate-100 text-xs focus:outline-none focus:ring-0 w-28 cursor-pointer">
+                        </div>
+
+                        <button onclick="handleLogout()" class="px-3.5 py-1.5 bg-slate-800 hover:bg-rose-950/40 hover:text-rose-400 text-slate-300 text-xs font-semibold rounded-xl border border-slate-700 transition flex items-center gap-1.5">
+                            <i class="fa-solid fa-right-from-bracket"></i>
+                            <span>خروج</span>
+                        </button>
+                    </div>
+                </div>
+            </header>
+
+            <!-- Main App Content -->
+            <main class="max-w-7xl mx-auto px-4 py-8 w-full flex-grow grid grid-cols-1 lg:grid-cols-12 gap-8">
+                
+                <!-- LEFT COLUMN: Analytics & Critical Rule Controller (4 Cols) -->
+                <section class="lg:col-span-4 space-y-6">
+                    
+                    <!-- Monthly Productivity Widget -->
+                    <div class="glass-panel rounded-2xl p-6 shadow-xl relative overflow-hidden">
+                        <h3 class="text-sm font-bold text-slate-400 tracking-wide uppercase mb-4 flex items-center justify-between">
+                            <span>إنتاجيتك هذا الشهر</span>
+                            <i class="fa-solid fa-chart-line text-indigo-400"></i>
+                        </h3>
+                        <div class="flex items-center gap-5">
+                            <div class="relative flex items-center justify-center">
+                                <!-- Outer circle -->
+                                <div class="w-24 h-24 rounded-full border-4 border-slate-800 flex items-center justify-center">
+                                    <span id="month-percentage" class="text-xl font-bold text-white">0%</span>
+                                </div>
+                            </div>
+                            <div>
+                                <h4 class="text-2xl font-bold" id="monthly-count-text">0 مهمة</h4>
+                                <p class="text-[11px] text-slate-400 mt-1">المهام التي تم إنجازها بنجاح خلال الشهر الحالي.</p>
+                            </div>
+                        </div>
+                        <div class="mt-4 pt-4 border-t border-slate-800 flex justify-between text-[11px] text-slate-400">
+                            <span>الهدف الشهري المقترح: 30 مهمة</span>
+                            <span id="target-status" class="font-semibold text-indigo-400">جاري التقدم...</span>
+                        </div>
+                    </div>
+
+                    <!-- AI Productivity Copilot -->
+                    <div class="glass-panel rounded-2xl p-6 shadow-xl ai-glow border border-indigo-500/20 relative overflow-hidden">
+                        <div class="absolute -top-12 -right-12 w-24 h-24 bg-indigo-500 rounded-full filter blur-[40px] opacity-20"></div>
+                        <div class="flex items-center justify-between mb-4">
+                            <h3 class="text-sm font-bold text-indigo-300 flex items-center gap-2">
+                                <i class="fa-solid fa-wand-magic-sparkles animate-pulse"></i>
+                                <span>مساعد الذكاء الاصطناعي (Gemini)</span>
+                            </h3>
+                            <span class="px-2 py-0.5 bg-indigo-500/10 text-indigo-400 text-[10px] rounded-full font-bold">نشط</span>
+                        </div>
+                        
+                        <!-- AI Tabs -->
+                        <div class="flex border-b border-slate-800 mb-4 text-xs">
+                            <button onclick="switchAiTab('coach')" id="tab-btn-coach" class="flex-1 pb-2 border-b-2 border-indigo-500 text-indigo-300 font-bold">المستشار الذكي</button>
+                            <button onclick="switchAiTab('generator')" id="tab-btn-generator" class="flex-1 pb-2 border-b-2 border-transparent text-slate-400 hover:text-slate-200 font-semibold">توليد أهداف</button>
+                        </div>
+
+                        <!-- AI Coach View -->
+                        <div id="ai-tab-coach" class="space-y-3">
+                            <p class="text-[11px] text-slate-400 leading-relaxed">دع مستشار Gemini يحلل قائمة مهامك اليوم ويعطيك خطة توجيهية فورية ومخصصة لك:</p>
+                            <button onclick="getAiCoaching()" id="ai-coach-btn" class="w-full py-2.5 bg-indigo-650/40 hover:bg-indigo-600/30 text-indigo-300 border border-indigo-500/30 text-xs font-semibold rounded-xl transition flex items-center justify-center gap-1.5">
+                                <i class="fa-solid fa-brain"></i>
+                                <span>تحليل يومي بالذكاء الاصطناعي</span>
+                            </button>
+                            
+                            <!-- AI Coach Output Area -->
+                            <div id="ai-coach-output" class="hidden text-xs bg-slate-950/60 border border-slate-800 rounded-xl p-3 max-h-48 overflow-y-auto custom-scrollbar text-slate-300 leading-relaxed"></div>
+                        </div>
+
+                        <!-- AI Generator View -->
+                        <div id="ai-tab-generator" class="space-y-3 hidden">
+                            <p class="text-[11px] text-slate-400 leading-relaxed">اكتب هدفك اليومي ليقوم الذكاء الاصطناعي بتصميم مهام مهيكلة وحرجة وإضافتها لجدولك فوراً:</p>
+                            <div class="space-y-2">
+                                <input type="text" id="ai-prompt-input" class="w-full px-3 py-2 bg-slate-900 border border-slate-800 rounded-lg text-xs text-slate-200 focus:ring-1 focus:ring-indigo-500 focus:outline-none placeholder-slate-600" placeholder="مثال: التخطيط لبدء مشروع تجاري صغير">
+                                <button onclick="generateAiTasks()" id="ai-gen-btn" class="w-full py-2.5 bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold rounded-xl transition flex items-center justify-center gap-1.5 shadow-lg shadow-indigo-600/20">
+                                    <i class="fa-solid fa-rocket"></i>
+                                    <span>توليد وإضافة لمهام اليوم</span>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Critical Tasks Monitor -->
+                    <div class="glass-panel rounded-2xl p-6 shadow-xl border-t-4 border-amber-500" id="critical-monitor-card">
+                        <div class="flex items-center justify-between mb-4">
+                            <h3 class="text-sm font-bold text-white flex items-center gap-2">
+                                <i class="fa-solid fa-shield-halved text-amber-500"></i>
+                                <span>قاعدة الالتزام اليومي</span>
+                            </h3>
+                            <span class="text-xs bg-amber-500/20 text-amber-300 border border-amber-500/30 px-2.5 py-0.5 rounded-full font-bold" id="critical-ratio">0 من 0</span>
+                        </div>
+                        <p class="text-xs text-slate-400 leading-relaxed mb-4">
+                            تحتوي هذه القاعدة على حد أقصى (3 مهام حرجة) يومياً لضمان الفوكس والتركيز. عدم إنجازها يتطلب جدولاً فورياً لمهام بديلة.
+                        </p>
+                        <!-- Progress Bar Container -->
+                        <div class="w-full bg-slate-900 rounded-full h-2 mb-4 overflow-hidden border border-slate-800">
+                            <div class="bg-amber-500 h-2 rounded-full transition-all duration-500" id="critical-progress-bar" style="width: 0%"></div>
+                        </div>
+
+                        <!-- Rule Alert State Area -->
+                        <div id="rule-alert" class="p-3 rounded-xl bg-slate-900/60 border border-slate-800 text-slate-400 text-xs leading-relaxed">
+                            بانتظار إضافة المهام وتفعيل الخوارزمية...
+                        </div>
+                    </div>
+                </section>
+
+                <!-- RIGHT COLUMN: Active Workspace & Task Management (8 Cols) -->
+                <section class="lg:col-span-8 space-y-6">
+                    
+                    <!-- Dynamic Workspace Title Card -->
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                        <div>
+                            <div class="flex items-center gap-2.5">
+                                <h1 class="text-xl font-bold text-white" id="workspace-title">مساحة عمل اليوم</h1>
+                                <span class="text-xs bg-indigo-500/20 text-indigo-300 border border-indigo-500/30 px-2.5 py-1 rounded-full font-bold" id="active-date-badge">اليوم</span>
+                            </div>
+                            <p class="text-xs text-slate-400 mt-1" id="workspace-subtitle">قم بإضافة مهامك اليومية وصنفها حسب الأهمية لتفعيل خوارزمية التنبيهات.</p>
+                        </div>
+
+                        <div class="flex items-center gap-2">
+                            <button id="back-to-today-btn" onclick="resetToToday()" class="hidden px-3.5 py-1.5 bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold rounded-xl transition flex items-center gap-1">
+                                <i class="fa-solid fa-house"></i>
+                                <span>العودة لليوم</span>
+                            </button>
+                            <button id="clear-all-btn" onclick="clearAllTasks()" class="px-3.5 py-1.5 bg-slate-800 hover:bg-rose-950/40 hover:text-rose-400 text-slate-300 text-xs font-semibold rounded-xl border border-slate-700 transition flex items-center gap-1">
+                                <i class="fa-solid fa-trash-can"></i>
+                                <span>مسح مهام اليوم</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Add Task Container -->
+                    <div class="glass-panel rounded-2xl p-5 shadow-xl" id="add-task-container">
+                        <form onsubmit="handleAddTask(event)" class="flex flex-col md:flex-row gap-3">
+                            <div class="flex-grow">
+                                <input type="text" id="new-task-input" required class="w-full h-11 px-4 bg-slate-900 border border-slate-800 rounded-xl text-xs text-slate-100 focus:outline-none focus:ring-1 focus:ring-indigo-500 placeholder-slate-500" placeholder="ما هي المهمة التي قمت أو ستقوم بها؟">
+                            </div>
+                            <div class="flex gap-2">
+                                <select id="task-type-select" class="h-11 px-3 bg-slate-900 border border-slate-800 rounded-xl text-xs text-slate-300 focus:outline-none focus:ring-1 focus:ring-indigo-500 cursor-pointer">
+                                    <option value="normal">مهمة عادية</option>
+                                    <option value="critical">مهمة حرجة (الحد الأقصى 3) ⚠️</option>
+                                    <option value="alternative">مهمة بديلة تعويضية 🔄</option>
+                                </select>
+                                <button type="submit" class="h-11 px-5 bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold rounded-xl transition flex items-center gap-1.5 shrink-0 shadow-lg shadow-indigo-600/20">
+                                    <i class="fa-solid fa-plus text-sm"></i>
+                                    <span>إضافة</span>
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+
+                    <!-- Tasks List Container -->
+                    <div class="space-y-3" id="tasks-list">
+                        <!-- Dynamic task items injected here -->
+                    </div>
+
+                    <!-- Empty State View -->
+                    <div id="empty-state" class="hidden glass-panel rounded-2xl py-12 px-6 text-center">
+                        <div class="w-16 h-16 bg-slate-800/50 text-slate-400 rounded-full flex items-center justify-center mx-auto mb-4 border border-slate-700">
+                            <i class="fa-solid fa-list-check text-2xl"></i>
+                        </div>
+                        <h3 class="text-sm font-bold text-white mb-1">لا توجد مهام مسجلة</h3>
+                        <p class="text-xs text-slate-500 max-w-sm mx-auto">لم تقم بجدولة أو تسجيل أي مهام لهذا التاريخ بعد. استخدم الحقل العلوي أو دع Gemini يولد خطة عمل فورية لك.</p>
+                    </div>
+
+                </section>
+            </main>
+
+            <!-- Sticky footer copyright statement -->
+            <footer class="border-t border-slate-800 py-4 px-6 text-center text-[10px] text-slate-500">
+                جميع الحقوق محفوظة ومحمية تلقائياً © مساعد الإنتاجية الذكي 2026
+            </footer>
+        </div>
+    </div>
+
+    <!-- ==================== WEB APP JAVASCRIPT LOGIC ==================== -->
+    <script>
+        
+        // State Configuration & Default Values
+        let state = {
+            currentUser: null,
+            tasks: [], // tasks array structure: { id, text, date, completed, isCritical, isAlternative }
+            selectedDate: "" // Current active workspace date (assigned dynamically in load)
+        };
+
+        // Pre-defined Secure Credentials
+        const SECURE_CREDENTIALS = {
+            username: 'admin',
+            password: '123'
+        };
+
+        // Helper: Format Date strictly (YYYY-MM-DD)
+        function getFormattedDate(dateObj) {
+            const year = dateObj.getFullYear();
+            const month = String(dateObj.getMonth() + 1).padStart(2, '0');
+            const day = String(dateObj.getDate()).padStart(2, '0');
+            return `${year}-${month}-${day}`;
+        }
+
+        // Centralized reference retriever to prevent null reference pointer crashes
+        const elements = {
+            historyDatePicker: () => document.getElementById('history-date-picker'),
+            loginScreen: () => document.getElementById('login-screen'),
+            mainDashboard: () => document.getElementById('main-dashboard'),
+            workspaceTitle: () => document.getElementById('workspace-title'),
+            workspaceSubtitle: () => document.getElementById('workspace-subtitle'),
+            activeDateBadge: () => document.getElementById('active-date-badge'),
+            addTaskContainer: () => document.getElementById('add-task-container'),
+            clearAllBtn: () => document.getElementById('clear-all-btn'),
+            backToTodayBtn: () => document.getElementById('back-to-today-btn'),
+            tasksList: () => document.getElementById('tasks-list'),
+            emptyState: () => document.getElementById('empty-state'),
+            monthlyCountText: () => document.getElementById('monthly-count-text'),
+            monthPercentage: () => document.getElementById('month-percentage'),
+            targetStatus: () => document.getElementById('target-status'),
+            criticalRatio: () => document.getElementById('critical-ratio'),
+            criticalProgressBar: () => document.getElementById('critical-progress-bar'),
+            ruleAlert: () => document.getElementById('rule-alert'),
+            criticalMonitorCard: () => document.getElementById('critical-monitor-card'),
+            toastContainer: () => document.getElementById('toast-container'),
+            confirmModal: () => document.getElementById('confirm-modal'),
+            confirmTitle: () => document.getElementById('confirm-title'),
+            confirmMessage: () => document.getElementById('confirm-message'),
+            confirmYesBtn: () => document.getElementById('confirm-yes-btn'),
+            aiCoachBtn: () => document.getElementById('ai-coach-btn'),
+            aiCoachOutput: () => document.getElementById('ai-coach-output'),
+            aiPromptInput: () => document.getElementById('ai-prompt-input'),
+            aiGenBtn: () => document.getElementById('ai-gen-btn'),
+            tabBtnCoach: () => document.getElementById('tab-btn-coach'),
+            tabBtnGenerator: () => document.getElementById('tab-btn-generator'),
+            aiTabCoach: () => document.getElementById('ai-tab-coach'),
+            aiTabGenerator: () => document.getElementById('ai-tab-generator'),
+            saveStatusText: () => document.getElementById('save-status-text')
+        };
+
+        // ------------------ INITIALIZATION & DATABASE LOADING ------------------
+        document.addEventListener('DOMContentLoaded', () => {
+            // Setup default date
+            state.selectedDate = getFormattedDate(new Date());
+
+            // Load state from local storage securely
+            try {
+                const savedState = localStorage.getItem('smart_tracker_state');
+                if (savedState) {
+                    const parsed = JSON.parse(savedState);
+                    state.currentUser = parsed.currentUser || null;
+                    state.tasks = parsed.tasks || [];
+                }
+            } catch (err) {
+                console.error("Failed to parse LocalStorage database: ", err);
+            }
+            
+            // Set input default date safely in calendar picker
+            const picker = elements.historyDatePicker();
+            if (picker) {
+                picker.value = state.selectedDate;
+            }
+
+            // Route view according to login status
+            if (state.currentUser) {
+                showDashboard();
+            } else {
+                showLogin();
+            }
+        });
+
+        // Save state changes automatically with Visual indicator
+        function autoSaveState() {
+            try {
+                localStorage.setItem('smart_tracker_state', JSON.stringify(state));
+                
+                // Update visual state indicator safely
+                const statusText = elements.saveStatusText();
+                if (statusText) {
+                    statusText.innerText = '✓ جاري الحفظ تلقائياً وقيد المزامنة...';
+                    setTimeout(() => {
+                        if (elements.saveStatusText()) {
+                            elements.saveStatusText().innerText = 'تم حفظ كافة التعديلات تلقائياً في المتصفح';
+                        }
+                    }, 1500);
+                }
+            } catch (err) {
+                console.error("Local database auto-save failed:", err);
+            }
+        }
+
+        // ------------------ LOGIN & ACCOUNT CONTROLS ------------------
+        function handleLogin(event) {
+            event.preventDefault();
+            const uInput = document.getElementById('username-input').value.trim();
+            const pInput = document.getElementById('password-input').value.trim();
+            const errorDiv = document.getElementById('login-error');
+
+            if (uInput === SECURE_CREDENTIALS.username && pInput === SECURE_CREDENTIALS.password) {
+                state.currentUser = uInput;
+                if (errorDiv) errorDiv.classList.add('hidden');
+                autoSaveState();
+                showDashboard();
+            } else {
+                if (errorDiv) errorDiv.classList.remove('hidden');
+            }
+        }
+
+        function handleLogout() {
+            state.currentUser = null;
+            autoSaveState();
+            showLogin();
+            
+            // Reset fields
+            const uInput = document.getElementById('username-input');
+            const pInput = document.getElementById('password-input');
+            if (uInput) uInput.value = '';
+            if (pInput) pInput.value = '';
+        }
+
+        function showLogin() {
+            const screen = elements.loginScreen();
+            const dash = elements.mainDashboard();
+            if (screen) screen.classList.remove('hidden');
+            if (dash) dash.classList.add('hidden');
+        }
+
+        function showDashboard() {
+            const screen = elements.loginScreen();
+            const dash = elements.mainDashboard();
+            if (screen) screen.classList.add('hidden');
+            if (dash) dash.classList.remove('hidden');
+            renderApp();
+        }
+
+        // Credentials Modal Actions
+        function openCredentialsModal() {
+            const modal = document.getElementById('credentials-modal');
+            if (modal) modal.classList.remove('hidden');
+        }
+        function closeCredentialsModal() {
+            const modal = document.getElementById('credentials-modal');
+            if (modal) modal.classList.add('hidden');
+        }
+
+        // ------------------ CORE APPLICATION LOGIC ------------------
+
+        // Add task logic with automatic sorting & rules evaluation
+        function handleAddTask(event) {
+            event.preventDefault();
+            const textInput = document.getElementById('new-task-input');
+            const typeSelect = document.getElementById('task-type-select');
+            
+            if (!textInput || !typeSelect) return;
+
+            const text = textInput.value.trim();
+            const type = typeSelect.value;
+
+            if (!text) return;
+
+            // Enforce Rule: Up to 3 critical tasks maximum per day to avoid overload
+            if (type === 'critical') {
+                const todaysCriticals = state.tasks.filter(t => t.date === state.selectedDate && t.isCritical);
+                if (todaysCriticals.length >= 3) {
+                    showToast('⚠️ نظام الإنتاجية يقيدك بحد أقصى (3 مهام حرجة) يومياً للتركيز وحماية وقتك!', 'warning');
+                    return;
+                }
+            }
+
+            const newTask = {
+                id: Date.now().toString(),
+                text: text,
+                date: state.selectedDate,
+                completed: false,
+                isCritical: (type === 'critical'),
+                isAlternative: (type === 'alternative')
+            };
+
+            state.tasks.push(newTask);
+            textInput.value = '';
+            typeSelect.value = 'normal'; // Reset option
+
+            autoSaveState();
+            renderApp();
+            showToast('تمت إضافة المهمة بنجاح', 'success');
+        }
+
+        // Toggle task status with direct update to statistics
+        function toggleTask(taskId) {
+            const task = state.tasks.find(t => t.id === taskId);
+            if (task) {
+                task.completed = !task.completed;
+                autoSaveState();
+                renderApp();
+                showToast(task.completed ? 'تهانينا! تم إنجاز المهمة 🎉' : 'تمت إعادة تعيين المهمة كنشطة', 'info');
+            }
+        }
+
+        // Delete single task
+        function deleteTask(taskId) {
+            state.tasks = state.tasks.filter(t => t.id !== taskId);
+            autoSaveState();
+            renderApp();
+            showToast('تم حذف المهمة', 'info');
+        }
+
+        // Clear all daily tasks for clean workspace (using safe custom confirm dialog)
+        function clearAllTasks() {
+            showConfirm(
+                'مسح كافة المهام',
+                'هل أنت متأكد من رغبتك في مسح كافة سجلات ومهام هذا اليوم؟ لا يمكن التراجع عن ذلك.',
+                () => {
+                    state.tasks = state.tasks.filter(t => t.date !== state.selectedDate);
+                    autoSaveState();
+                    renderApp();
+                    showToast('تم مسح جميع مهام اليوم بنجاح', 'success');
+                }
+            );
+        }
+
+        // ------------------ HISTORY & CHRONOLOGICAL MANAGEMENT ------------------
+
+        // Load tasks from calendar select safely
+        function loadHistoryDate() {
+            const picker = elements.historyDatePicker();
+            if (!picker) return;
+            
+            state.selectedDate = picker.value;
+            
+            const today = getFormattedDate(new Date());
+            const workspaceTitle = elements.workspaceTitle();
+            const workspaceSubtitle = elements.workspaceSubtitle();
+            const activeBadge = elements.activeDateBadge();
+            const addContainer = elements.addTaskContainer();
+            const clearBtn = elements.clearAllBtn();
+            const backToTodayBtn = elements.backToTodayBtn();
+
+            if (state.selectedDate === today) {
+                if (workspaceTitle) workspaceTitle.innerText = 'مساحة عمل اليوم';
+                if (workspaceSubtitle) workspaceSubtitle.innerText = 'قم بإضافة مهامك اليومية وصنفها حسب الأهمية لتفعيل خوارزمية التنبيهات.';
+                if (activeBadge) {
+                    activeBadge.innerText = 'اليوم';
+                    activeBadge.className = "text-xs bg-indigo-500/20 text-indigo-300 border border-indigo-500/30 px-2.5 py-1 rounded-full font-bold";
+                }
+                if (addContainer) addContainer.classList.remove('hidden');
+                if (clearBtn) clearBtn.classList.remove('hidden');
+                if (backToTodayBtn) backToTodayBtn.classList.add('hidden');
+            } else {
+                if (workspaceTitle) workspaceTitle.innerText = `أرشيف يوم: ${state.selectedDate}`;
+                if (workspaceSubtitle) workspaceSubtitle.innerText = 'تستعرض حالياً نسخة تاريخية سابقة من مهامك (للعرض والتتبع فقط).';
+                if (activeBadge) {
+                    activeBadge.innerText = 'تاريخي';
+                    activeBadge.className = "text-xs bg-slate-500/20 text-slate-300 border border-slate-500/30 px-2.5 py-1 rounded-full font-bold";
+                }
+                
+                // Keep the dashboard interactive but flag history view
+                if (addContainer) addContainer.classList.add('hidden');
+                if (clearBtn) clearBtn.classList.add('hidden');
+                if (backToTodayBtn) backToTodayBtn.classList.remove('hidden');
+            }
+
+            renderApp();
+        }
+
+        // Back to current date immediately
+        function resetToToday() {
+            const today = getFormattedDate(new Date());
+            const picker = elements.historyDatePicker();
+            if (picker) {
+                picker.value = today;
+            }
+            loadHistoryDate();
+        }
+
+        // ------------------ SYSTEM RENDER & RULES CALCULATIONS ------------------
+        function renderApp() {
+            const dailyTasks = state.tasks.filter(t => t.date === state.selectedDate);
+            const listContainer = elements.tasksList();
+            const emptyState = elements.emptyState();
+
+            if (!listContainer) return;
+
+            // 1. Clear old elements
+            listContainer.innerHTML = '';
+
+            if (dailyTasks.length === 0) {
+                if (emptyState) emptyState.classList.remove('hidden');
+            } else {
+                if (emptyState) emptyState.classList.add('hidden');
+
+                // Sort tasks: Critical first, then normal, then alternatives
+                dailyTasks.sort((a, b) => {
+                    if (a.isCritical && !b.isCritical) return -1;
+                    if (!a.isCritical && b.isCritical) return 1;
+                    if (a.isAlternative && !b.isAlternative) return 1;
+                    if (!a.isAlternative && b.isAlternative) return -1;
+                    return 0;
+                });
+
+                // 2. Render each element dynamically
+                dailyTasks.forEach(task => {
+                    const taskCard = document.createElement('div');
+                    
+                    // Determine styling depending on type and status
+                    let borderClass = 'border-l-4 border-slate-600';
+                    let bgBadge = 'bg-slate-800 text-slate-300';
+                    let badgeText = 'مهمة عادية';
+
+                    if (task.isCritical) {
+                        borderClass = 'border-l-4 border-amber-500 bg-amber-950/10';
+                        bgBadge = 'bg-amber-500/20 text-amber-300 border border-amber-500/30';
+                        badgeText = 'مهمة حرجة ⚠️';
+                    } else if (task.isAlternative) {
+                        borderClass = 'border-l-4 border-emerald-500 bg-emerald-950/10';
+                        bgBadge = 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30';
+                        badgeText = 'بديلة تعويضية 🔄';
+                    }
+
+                    const checkedClass = task.completed ? 'line-through text-slate-500' : 'text-slate-100';
+                    const iconChecked = task.completed ? 'fa-square-check text-indigo-400' : 'fa-square text-slate-500 hover:text-slate-400';
+
+                    const aiBreakdownBtn = !task.completed ? `
+                        <button onclick="breakdownTask('${task.id}')" title="تفكيك المهمة بالذكاء الاصطناعي" class="text-indigo-400 hover:text-indigo-300 p-2 text-sm transition active:scale-95">
+                            <i class="fa-solid fa-wand-magic-sparkles animate-pulse"></i>
+                        </button>
+                    ` : '';
+
+                    taskCard.className = `glass-panel rounded-xl p-4 flex items-center justify-between gap-4 transition-all hover:scale-[1.005] ${borderClass}`;
+                    taskCard.innerHTML = `
+                        <div class="flex items-center gap-3 flex-grow min-w-0 text-right">
+                            <button onclick="toggleTask('${task.id}')" class="text-xl flex-shrink-0 transition active:scale-95">
+                                <i class="fa-regular ${iconChecked}"></i>
+                            </button>
+                            <div class="min-w-0">
+                                <p class="text-xs font-semibold truncate ${checkedClass}">${task.text}</p>
+                                <div class="flex items-center gap-2 mt-1">
+                                    <span class="text-[9px] font-bold px-2 py-0.5 rounded-full ${bgBadge}">${badgeText}</span>
+                                    ${task.completed ? '<span class="text-[9px] text-emerald-400 font-semibold"><i class="fa-solid fa-check-double"></i> تم الإنجاز</span>' : ''}
+                                </div>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-1 flex-shrink-0">
+                            ${aiBreakdownBtn}
+                            <button onclick="deleteTask('${task.id}')" class="text-slate-500 hover:text-rose-400 p-2 text-xs transition">
+                                <i class="fa-solid fa-trash"></i>
+                            </button>
+                        </div>
+                    `;
+                    listContainer.appendChild(taskCard);
+                });
+            }
+
+            // 3. Process Business Rules (Critical Tasks rule engine)
+            evaluateCriticalRules(dailyTasks);
+
+            // 4. Update Statistics View
+            updateStatistics();
+        }
+
+        // Logic for Critical / Alternative Tasks Warning states safely
+        function evaluateCriticalRules(dailyTasks) {
+            const criticals = dailyTasks.filter(t => t.isCritical);
+            const completedCriticals = criticals.filter(t => t.completed);
+            const alternatives = dailyTasks.filter(t => t.isAlternative);
+            const completedAlternatives = alternatives.filter(t => t.completed);
+
+            const ratioSpan = elements.criticalRatio();
+            const pBar = elements.criticalProgressBar();
+            const alertArea = elements.ruleAlert();
+            const monitorCard = elements.criticalMonitorCard();
+
+            if (!ratioSpan || !pBar || !alertArea || !monitorCard) return;
+
+            // Ratio and Progress Calculations
+            const ratioVal = `${completedCriticals.length} من ${criticals.length}`;
+            ratioSpan.innerText = ratioVal;
+            
+            const progressPct = criticals.length > 0 ? (completedCriticals.length / criticals.length) * 100 : 0;
+            pBar.style.width = `${progressPct}%`;
+
+            // Core Constraint checking
+            if (criticals.length === 0) {
+                // If no critical tasks defined yet
+                monitorCard.className = "glass-panel rounded-2xl p-6 shadow-xl border-t-4 border-slate-500";
+                alertArea.className = "p-3 rounded-xl bg-slate-900/60 border border-slate-800 text-slate-400 text-[11px] text-right";
+                alertArea.innerHTML = `
+                    <div class="flex items-start gap-2">
+                        <i class="fa-solid fa-info mt-0.5 text-indigo-400"></i>
+                        <span>لم تقم بتسجيل أي مهام كحرجة لليوم حتى الآن. صنف (3 مهام) لتفعيل القاعدة ومراقبة أدائك بدقة.</span>
+                    </div>
+                `;
+            } else if (completedCriticals.length === criticals.length) {
+                // Rule fully satisfied (Success)
+                monitorCard.className = "glass-panel rounded-2xl p-6 shadow-xl border-t-4 border-emerald-500";
+                alertArea.className = "p-3 rounded-xl bg-emerald-950/40 border border-emerald-500/20 text-emerald-400 text-[11px] text-right";
+                alertArea.innerHTML = `
+                    <div class="flex items-start gap-2">
+                        <i class="fa-solid fa-circle-check mt-0.5 text-emerald-400"></i>
+                        <div>
+                            <span class="font-bold block">مكتمل ومثالي!</span>
+                            <span class="mt-1 block text-slate-300">أحسنت جداً! لقد أكملت جميع المهام اليومية الحرجة بنجاح. إنتاجيتك في القمة اليوم.</span>
+                        </div>
+                    </div>
+                `;
+            } else {
+                // Warning State: Critical tasks not fully completed yet
+                // Check if alternative tasks have compensated for the lack
+                if (completedAlternatives.length > 0) {
+                    monitorCard.className = "glass-panel rounded-2xl p-6 shadow-xl border-t-4 border-indigo-500";
+                    alertArea.className = "p-3 rounded-xl bg-indigo-950/40 border border-indigo-500/20 text-indigo-400 text-[11px] text-right";
+                    alertArea.innerHTML = `
+                        <div class="flex items-start gap-2">
+                            <i class="fa-solid fa-arrows-spin mt-0.5 text-indigo-400"></i>
+                            <div>
+                                <span class="font-bold block">وضع الإنقاذ البديل نشط</span>
+                                <span class="mt-1 block text-slate-300">لم تكمل المهام الحرجة كلها، ولكنك عوضتها بنجاح عبر إتمام مهام بديلة. رائع!</span>
+                            </div>
+                        </div>
+                    `;
+                } else {
+                    // Critical Alarm: No critical completed and no alternatives completed
+                    monitorCard.className = "glass-panel rounded-2xl p-6 shadow-xl border-t-4 border-amber-500";
+                    alertArea.className = "p-3 rounded-xl bg-amber-950/40 border border-amber-500/20 text-amber-500 text-[11px] text-right";
+                    alertArea.innerHTML = `
+                        <div class="flex items-start gap-2">
+                            <i class="fa-solid fa-triangle-exclamation mt-0.5 text-amber-500"></i>
+                            <div>
+                                <span class="font-bold block">تنبيه بالتقصير الإنتاجي!</span>
+                                <span class="mt-1 block text-slate-300 leading-relaxed">يرجى إنهاء مهامك الحرجة المتبقية، أو المسارعة لجدولة وإتمام مهمة بديلة تعويضية لتفادي قفل الأداء اليومي كتقصير.</span>
+                            </div>
+                        </div>
+                    `;
+                }
+            }
+        }
+
+        // Analytical calculator for the monthly review
+        function updateStatistics() {
+            const todayObj = new Date();
+            const currentYear = todayObj.getFullYear();
+            const currentMonth = String(todayObj.getMonth() + 1).padStart(2, '0'); // MM format
+            
+            // Filter all completed tasks belonging to the current month in DB
+            const monthlyCompleted = state.tasks.filter(task => {
+                if (!task.completed) return false;
+                const taskParts = task.date.split('-'); // [YYYY, MM, DD]
+                return (taskParts[0] === String(currentYear) && taskParts[1] === currentMonth);
+            });
+
+            const countText = elements.monthlyCountText();
+            const percentSpan = elements.monthPercentage();
+            const targetSpan = elements.targetStatus();
+
+            if (!countText || !percentSpan || !targetSpan) return;
+
+            const totalCompletedCount = monthlyCompleted.length;
+            countText.innerText = `${totalCompletedCount} مهمة`;
+
+            // Proposed Monthly Target is 30 completed tasks
+            const targetGoal = 30;
+            const percentage = Math.min(Math.round((totalCompletedCount / targetGoal) * 100), 100);
+            
+            percentSpan.innerText = `${percentage}%`;
+
+            // Dynamic progress statement
+            if (percentage >= 100) {
+                targetSpan.innerText = 'تم تحقيق الهدف الشهري! 🏆';
+                targetSpan.className = "font-bold text-emerald-400";
+            } else if (percentage >= 50) {
+                targetSpan.innerText = 'أكثر من نصف الهدف مكتمل 🔥';
+                targetSpan.className = "font-semibold text-indigo-400";
+            } else if (percentage > 0) {
+                targetSpan.innerText = 'جاري التقدم والمتابعة...';
+                targetSpan.className = "font-semibold text-slate-400";
+            } else {
+                targetSpan.innerText = 'بانتظار مهمتك الأولى للبدء';
+                targetSpan.className = "text-slate-500 text-xs";
+            }
+        }
+
+        // ------------------ TOASTS & SAFED DIALOGUES ------------------
+        function showToast(message, type = 'info') {
+            const container = elements.toastContainer();
+            if (!container) return;
+
+            const toast = document.createElement('div');
+            toast.className = `pointer-events-auto flex items-center gap-3 px-4 py-3 rounded-xl shadow-lg border text-[11px] text-right transition-all duration-300 translate-y-2 opacity-0`;
+            
+            let icon = 'fa-circle-info';
+            let colors = 'bg-slate-900 border-slate-800 text-slate-300';
+            
+            if (type === 'success') {
+                icon = 'fa-circle-check';
+                colors = 'bg-emerald-950/90 border-emerald-500/30 text-emerald-300';
+            } else if (type === 'error') {
+                icon = 'fa-circle-exclamation';
+                colors = 'bg-rose-950/90 border-rose-500/30 text-rose-300';
+            } else if (type === 'warning') {
+                icon = 'fa-triangle-exclamation';
+                colors = 'bg-amber-950/90 border-amber-500/30 text-amber-300';
+            } else if (type === 'ai') {
+                icon = 'fa-wand-magic-sparkles';
+                colors = 'bg-indigo-950/90 border-indigo-500/30 text-indigo-300';
+            }
+
+            toast.innerHTML = `
+                <i class="fa-solid ${icon}"></i>
+                <span class="flex-grow">${message}</span>
+            `;
+            toast.className += ` ${colors}`;
+            container.appendChild(toast);
+
+            setTimeout(() => {
+                toast.classList.remove('translate-y-2', 'opacity-0');
+            }, 10);
+
+            setTimeout(() => {
+                toast.classList.add('translate-y-2', 'opacity-0');
+                setTimeout(() => toast.remove(), 300);
+            }, 4000);
+        }
+
+        let confirmCallback = null;
+        function showConfirm(title, message, callback) {
+            const modal = elements.confirmModal();
+            const cTitle = elements.confirmTitle();
+            const cMessage = elements.confirmMessage();
+
+            if (!modal || !cTitle || !cMessage) return;
+
+            cTitle.innerText = title;
+            cMessage.innerText = message;
+            modal.classList.remove('hidden');
+            confirmCallback = callback;
+        }
+
+        function closeConfirmModal() {
+            const modal = elements.confirmModal();
+            if (modal) modal.classList.add('hidden');
+            confirmCallback = null;
+        }
+
+        // Setup confirm click event listener securely
+        document.addEventListener('DOMContentLoaded', () => {
+            const yesBtn = elements.confirmYesBtn();
+            if (yesBtn) {
+                yesBtn.addEventListener('click', () => {
+                    if (confirmCallback) {
+                        confirmCallback();
+                    }
+                    closeConfirmModal();
+                });
+            }
+        });
+
+        // ------------------ STREAMING_CHUNK: Writing Gemini AI integration services... -->
+        // Call Gemini 3.1 API (Client-side failover capability)
+        async function callGeminiApi(payload, retries = 3, delay = 1000) {
+            const apiKey = ""; // API Key automatically handled in container
+            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+            
+            for (let i = 0; i < retries; i++) {
+                try {
+                    const response = await fetch(apiUrl, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload)
+                    });
+                    if (response.ok) {
+                        return await response.json();
+                    }
+                    if (response.status === 429) {
+                        await new Promise(res => setTimeout(res, delay));
+                        delay *= 2;
+                        continue;
+                    }
+                    throw new Error(`API Error: ${response.status} ${response.statusText}`);
+                } catch (error) {
+                    if (i === retries - 1) throw error;
+                    await new Promise(res => setTimeout(res, delay));
+                    delay *= 2;
+                }
+            }
+        }
+
+        // ------------------ CUSTOM AI FEATURES LOGICS ------------------
+        function switchAiTab(tabName) {
+            const tabs = ['coach', 'generator'];
+            tabs.forEach(t => {
+                const btn = document.getElementById(`tab-btn-${t}`);
+                const view = document.getElementById(`ai-tab-${t}`);
+                if (!btn || !view) return;
+                
+                if (t === tabName) {
+                    btn.className = "flex-1 pb-2 border-b-2 border-indigo-500 text-indigo-300 font-bold";
+                    view.classList.remove('hidden');
+                } else {
+                    btn.className = "flex-1 pb-2 border-b-2 border-transparent text-slate-400 hover:text-slate-200 font-semibold";
+                    view.classList.add('hidden');
+                }
+            });
+        }
+
+        // Feature 1: AI Coach
+        async function getAiCoaching() {
+            const coachBtn = elements.aiCoachBtn();
+            const outputDiv = elements.aiCoachOutput();
+
+            if (!coachBtn || !outputDiv) return;
+            
+            coachBtn.disabled = true;
+            coachBtn.classList.add('shimmer');
+            coachBtn.innerHTML = `<i class="fa-solid fa-spinner animate-spin"></i><span>جاري تحليل إنتاجيتك...</span>`;
+            outputDiv.classList.add('hidden');
+
+            const dailyTasks = state.tasks.filter(t => t.date === state.selectedDate);
+            const criticals = dailyTasks.filter(t => t.isCritical);
+            const completedCriticals = criticals.filter(t => t.completed);
+            const normalTasks = dailyTasks.filter(t => !t.isCritical && !t.isAlternative);
+            const completedNormals = normalTasks.filter(t => t.completed);
+            const alternatives = dailyTasks.filter(t => t.isAlternative);
+            const completedAlternatives = alternatives.filter(t => t.completed);
+
+            const prompt = `أنت مستشار إنتاجية خبير باللغة العربية. قم بتحليل حالة مهام اليوم وإنجازها وتقديم توجيه وتغذية راجعة مختصرة، ودودة، وملهمة للمستخدم (بحدود 3 جمل قصيرة كحد أقصى).
+إحصائيات اليوم الحالي (${state.selectedDate}):
+- المهام الحرجة: ${completedCriticals.length} مكتملة من أصل ${criticals.length}.
+- المهام العادية: ${completedNormals.length} مكتملة من أصل ${normalTasks.length}.
+- المهام البديلة التعويضية: ${completedAlternatives.length} مكتملة من أصل ${alternatives.length}.
+
+إذا كان هناك تقصير في المهام الحرجة (أقل من 3 مهام حرجة منجزة)، ركز على حث المستخدم بلطف وبطريقة ذكية على إنجازها أو اقتراح مهام بديلة منقذة لليوم. شجعه بعبارات إيجابية تناسب إنتاجيته.`;
+
+            const payload = {
+                contents: [{ parts: [{ text: prompt }] }]
+            };
+
+            try {
+                const result = await callGeminiApi(payload);
+                const text = result?.candidates?.[0]?.content?.parts?.[0]?.text;
+                if (text) {
+                    outputDiv.innerText = text;
+                    outputDiv.classList.remove('hidden');
+                    showToast('تم تحديث التحليل الذكي بنجاح ✨', 'ai');
+                } else {
+                    throw new Error('فشل جلب التحليل.');
+                }
+            } catch (err) {
+                console.error(err);
+                showToast('عذراً، حدث خطأ أثناء الاتصال بـ Gemini API. الرجاء المحاولة لاحقاً.', 'error');
+            } finally {
+                coachBtn.disabled = false;
+                coachBtn.classList.remove('shimmer');
+                coachBtn.innerHTML = `<i class="fa-solid fa-brain"></i><span>تحليل يومي بالذكاء الاصطناعي</span>`;
+            }
+        }
+
+        // Feature 2: AI Goal Generator
+        async function generateAiTasks() {
+            const promptInput = elements.aiPromptInput();
+            const genBtn = elements.aiGenBtn();
+
+            if (!promptInput || !genBtn) return;
+
+            const userGoal = promptInput.value.trim();
+
+            if (!userGoal) {
+                showToast('الرجاء كتابة هدف لإنتاج المهام له.', 'warning');
+                return;
+            }
+
+            genBtn.disabled = true;
+            genBtn.classList.add('shimmer');
+            genBtn.innerHTML = `<i class="fa-solid fa-spinner animate-spin"></i><span>جاري توليد خطة العمل...</span>`;
+
+            const prompt = `قم بتفكيك وإنشاء قائمة مهام ذكية مهيكلة بناءً على هذا الهدف الفردي اليومي: "${userGoal}".
+يرجى توفير قائمة تحتوي على ما بين 3 إلى 4 مهام واضحة ومحددة وقابلة للتنفيذ مباشرة باللغة العربية.
+قم بتصنيف المهام كالتالي:
+- حدد مهمة واحدة كحد أقصى لتكون حرجة (isCritical = true).
+- حدد مهمة واحدة كحد أقصى لتكون بديلة تعويضية (isAlternative = true).
+- البقية مهام عادية (isCritical = false, isAlternative = false).`;
+
+            const payload = {
+                contents: [{ parts: [{ text: prompt }] }],
+                generationConfig: {
+                    responseMimeType: "application/json",
+                    responseSchema: {
+                        type: "ARRAY",
+                        items: {
+                            type: "OBJECT",
+                            properties: {
+                                text: { type: "STRING", description: "اسم المهمة باللغة العربية" },
+                                isCritical: { type: "BOOLEAN", description: "مهمة حرجة" },
+                                isAlternative: { type: "BOOLEAN", description: "مهمة بديلة" }
+                            },
+                            required: ["text", "isCritical", "isAlternative"]
+                        }
+                    }
+                }
+            };
+
+            try {
+                const result = await callGeminiApi(payload);
+                const jsonText = result?.candidates?.[0]?.content?.parts?.[0]?.text;
+                if (jsonText) {
+                    const generatedTasks = JSON.parse(jsonText);
+                    
+                    generatedTasks.forEach(gTask => {
+                        state.tasks.push({
+                            id: (Date.now() + Math.random()).toString(),
+                            text: gTask.text,
+                            date: state.selectedDate,
+                            completed: false,
+                            isCritical: gTask.isCritical,
+                            isAlternative: gTask.isAlternative
+                        });
+                    });
+
+                    autoSaveState();
+                    renderApp();
+                    promptInput.value = '';
+                    showToast('تم توليد وإدراج خطة العمل بنجاح 🚀', 'success');
+                } else {
+                    throw new Error('لم يرجع الذكاء الاصطناعي بيانات.');
+                }
+            } catch (err) {
+                console.error(err);
+                showToast('حدث خطأ أثناء الاتصال بخوادم الذكاء الاصطناعي.', 'error');
+            } finally {
+                genBtn.disabled = false;
+                genBtn.classList.remove('shimmer');
+                genBtn.innerHTML = `<i class="fa-solid fa-rocket"></i><span>توليد وإضافة لمهام اليوم</span>`;
+            }
+        }
+
+        // Feature 3: AI Task Breakdown
+        async function breakdownTask(taskId) {
+            const task = state.tasks.find(t => t.id === taskId);
+            if (!task) return;
+
+            showToast('جاري استدعاء Gemini لتفكيك المهمة... 🔄', 'ai');
+
+            const prompt = `قم بتفكيك المهمة التالية: "${task.text}" إلى 3 خطوات فرعية عملية ومختصرة للغاية باللغة العربية ومناسبة لتكون مهام مستقلة وبسيطة الإنجاز.`;
+
+            const payload = {
+                contents: [{ parts: [{ text: prompt }] }],
+                generationConfig: {
+                    responseMimeType: "application/json",
+                    responseSchema: {
+                        type: "ARRAY",
+                        items: {
+                            type: "OBJECT",
+                            properties: {
+                                text: { type: "STRING" }
+                            },
+                            required: ["text"]
+                        }
+                    }
+                }
+            };
+
+            try {
+                const result = await callGeminiApi(payload);
+                const jsonText = result?.candidates?.[0]?.content?.parts?.[0]?.text;
+                if (jsonText) {
+                    const steps = JSON.parse(jsonText);
+                    
+                    steps.forEach((step, idx) => {
+                        state.tasks.push({
+                            id: (Date.now() + Math.random() + idx).toString(),
+                            text: `🔹 [تابع لـ: ${task.text}] ${step.text}`,
+                            date: state.selectedDate,
+                            completed: false,
+                            isCritical: false,
+                            isAlternative: false
+                        });
+                    });
+
+                    autoSaveState();
+                    renderApp();
+                    showToast('تم تفكيك المهمة وإضافة خطوات فرعية لجدولك 🧩', 'success');
+                } else {
+                    throw new Error('لا يوجد بيانات مسترجعة.');
+                }
+            } catch (err) {
+                console.error(err);
+                showToast('عذراً، فشل تفكيك المهمة حالياً.', 'error');
+            }
+        }
+    </script>
+</body>
+</html>
